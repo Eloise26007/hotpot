@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>川魚堂 老闆端 × Groq AI 小幫手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #171311;
+      --surface: #211b18;
+      --surface-2: #2a221e;
+      --border: #3a2f29;
+      --text: #f3ece4;
+      --muted: #b5a79a;
+      --accent: #d89b48;
+      --accent-soft: rgba(216, 155, 72, 0.14);
+      --danger: #e06c58;
+      --danger-soft: rgba(224, 108, 88, 0.14);
+      --ok: #7db58d;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans TC", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 28px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .link-chip {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      transition: 0.2s;
+    }
+    .link-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* API Bar */
+    .api-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 22px;
+    }
+
+    .api-toggle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 8px;
+      background: var(--accent);
+    }
+    .status-dot.live { background: var(--ok); }
+
+    .api-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .api-body { grid-template-columns: 1fr; }
+    }
+
+    .api-feedback {
+      grid-column: 1 / -1;
+      font-size: 13px;
+      display: none;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 19px;
+      margin: 0 0 6px;
+    }
+
+    .card p.hint {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 14px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #171311;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .result-grid {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .result-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .result-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .result-text {
+      white-space: pre-wrap;
+      font-size: 14px;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .error-msg {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: #f4b7ac;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 12px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 9px 8px;
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 500; }
+
+    .badge-warn {
+      display: inline-block;
+      background: var(--danger-soft);
+      color: #f4a495;
+      border: 1px solid var(--danger);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .badge-ok {
+      display: inline-block;
+      background: rgba(125, 181, 141, 0.14);
+      color: var(--ok);
+      border: 1px solid var(--ok);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">RIVERFISH HOTPOT · INTERNAL ASSISTANT</div>
+      <h1>川魚堂 老闆端 × Groq AI 小幫手</h1>
+      <p class="sub">把 Google 4.7 星好評直接轉成 IG 文案、輪播圖大綱與 AI 生圖 Prompt｜營業時間：17:00–01:00（週三公休）</p>
+      <div class="quick-links">
+        <a class="link-chip" href="https://maps.app.goo.gl/PWsyeWEJpZTN7Xrx7" target="_blank" rel="noopener">Google 地圖導航</a>
+        <a class="link-chip" href="https://shop.ichefpos.com/store/mGwgwyVS/ordering" target="_blank" rel="noopener">iCHEF 完整菜單</a>
+        <a class="link-chip" href="https://www.instagram.com/riverfishsugar/" target="_blank" rel="noopener">Instagram @riverfishsugar</a>
+      </div>
+    </header>
+
+    <!-- API 設定列 -->
+    <div class="api-bar">
+      <div class="api-toggle" onclick="toggleApiBody()">
+        <span><span class="status-dot" id="apiDot"></span><span id="apiStatusText">目前為示範模式（未填 Groq API Key）</span></span>
+        <span style="font-size:12px;color:var(--muted);">點擊展開 API 設定 ▾</span>
+      </div>
+      <div class="api-body hidden" id="apiBody">
+        <div>
+          <label for="apiKeyInput">Groq API Key（僅存於您的瀏覽器 localStorage）</label>
+          <div style="display:flex;gap:8px;">
+            <input type="password" id="apiKeyInput" placeholder="gsk_..." autocomplete="new-password" style="margin-bottom:0;" />
+            <button class="btn-ghost" type="button" onclick="toggleKeyVisibility()">顯示</button>
+            <button class="btn" type="button" onclick="saveApiConfig()">儲存</button>
+          </div>
+        </div>
+        <div>
+          <label for="modelSelect">使用模型</label>
+          <select id="modelSelect" onchange="saveApiConfig()" style="margin-bottom:0;">
+            <option value="openai/gpt-oss-120b">openai/gpt-oss-120b（預設・品質最佳）</option>
+            <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b（繁中推薦）</option>
+            <option value="openai/gpt-oss-20b">openai/gpt-oss-20b（速度最快）</option>
+          </select>
+        </div>
+        <div class="api-feedback" id="apiSaveFeedback"></div>
+      </div>
+    </div>
+
+    <!-- 分頁切換 -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('social', this)">好評轉 IG 文案與生圖</button>
+      <button class="tab-btn" onclick="switchTab('reply', this)">Google 評論回覆</button>
+      <button class="tab-btn" onclick="switchTab('invoice', this)">送貨單解析與菜價提醒</button>
+    </div>
+
+    <!-- 分頁 1：好評轉 IG 文案與生圖 -->
+    <section class="panel active" id="panel-social">
+      <div class="card">
+        <h2>從 Google 好評產出 IG 貼文與 AI 生圖 Prompt</h2>
+        <p class="hint">未來正式版將由 n8n 每週自動抓取並篩選 ≥4 星、具具體細節的好評；產出時會固定在文末帶入川魚堂店家資訊，方便直接發布。</p>
+
+        <label for="reviewPreset">快速載入模擬篩選的 Google 好評</label>
+        <select id="reviewPreset" onchange="applyReviewPreset()">
+          <option value="">— 選擇一則範例好評，或直接在下方貼上 —</option>
+          <option value="0">「天香麻辣竟然完全沒加牛油！喝起來超順口不燥熱，深夜想喝辣湯的人大推。」</option>
+          <option value="1">「下班快 11 點還能吃到自熬藥膳個人鍋太幸福了，湯頭很溫潤，店貓酒酒超級療癒。」</option>
+          <option value="2">「大漢蒙古鍋奶香超濃郁，搭配羊肉片很搭，一個人也能舒服開鍋，下次想試鴛鴦。」</option>
+          <option value="3">「鴨血跟臭豆腐都很入味，老油條吸滿麻辣湯真的過癮，離秀朗橋站很近走路幾分鐘就到。」</option>
+        </select>
+
+        <label for="socialReviewInput">Google 好評內容</label>
+        <textarea id="socialReviewInput" placeholder="貼上客人的 Google 好評..."></textarea>
+
+        <div class="btn-row">
+          <button class="btn" id="btnGenSocial" onclick="generateSocial()">生成 IG 文案、輪播大綱與生圖 Prompt</button>
+          <button class="btn-ghost" type="button" onclick="clearSocial()">清空</button>
+        </div>
+
+        <div class="error-msg" id="errSocial"></div>
+
+        <div class="result-grid hidden" id="outSocial">
+          <div class="result-box">
+            <div class="result-head">
+              <span class="result-title">① IG 貼文文案（已固定附上店家資訊，可直接複製發布）</span>
+              <button class="btn-ghost" type="button" onclick="copyText('igCaptionOut', this)">複製貼文</button>
+            </div>
+            <pre class="result-text" id="igCaptionOut"></pre>
+          </div>
+
+          <div class="result-box">
+            <div class="result-head">
+              <span class="result-title">② IG 輪播圖 4–5 頁文字大綱</span>
+              <button class="btn-ghost" type="button" onclick="copyText('carouselOut', this)">複製大綱</button>
+            </div>
+            <pre class="result-text" id="carouselOut"></pre>
+          </div>
+
+          <div class="result-box">
+            <div class="result-head">
+              <span class="result-title">③ AI 生圖 Prompt（可直接丟進 ChatGPT / Ideogram / Midjourney）</span>
+              <button class="btn-ghost" type="button" onclick="copyText('promptOut', this)">複製 Prompt</button>
+            </div>
+            <pre class="result-text" id="promptOut"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 2：Google 評論回覆 -->
+    <section class="panel" id="panel-reply">
+      <div class="card">
+        <h2>Google 評論 3 秒神回覆</h2>
+        <p class="hint">貼上客人的好評或負評，挑選符合川魚堂調性的語氣，快速生成不罐頭的回覆草稿。</p>
+
+        <label for="replyInput">顧客評論內容</label>
+        <textarea id="replyInput" placeholder="貼上客人的 Google 評論..."></textarea>
+
+        <label for="replyTone">回覆語氣</label>
+        <select id="replyTone">
+          <option value="親切老闆風">親切老闆風（溫暖接地氣、感謝支持）</option>
+          <option value="簡潔沉穩風">簡潔沉穩風（禮貌專業、重點明確）</option>
+          <option value="店貓酒酒口吻">店貓酒酒口吻（輕鬆可愛、記得提醒喵）</option>
+          <option value="誠懇致歉改進風">誠懇致歉改進風（適合負評或服務疏失）</option>
+        </select>
+
+        <div class="btn-row">
+          <button class="btn" id="btnGenReply" onclick="generateReply()">生成回覆草稿</button>
+        </div>
+
+        <div class="error-msg" id="errReply"></div>
+
+        <div class="result-grid hidden" id="outReply">
+          <div class="result-box">
+            <div class="result-head">
+              <span class="result-title">建議回覆內容</span>
+              <button class="btn-ghost" type="button" onclick="copyText('replyOut', this)">複製回覆</button>
+            </div>
+            <pre class="result-text" id="replyOut"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：送貨單解析與菜價提醒 -->
+    <section class="panel" id="panel-invoice">
+      <div class="card">
+        <h2>送貨單解析與菜價提醒</h2>
+        <p class="hint">貼上菜商送貨單文字（未來可串接 OCR），AI 會自動整理品項單價並標示漲幅超過 15% 的蔬菜；解析後會更新本機參考價。</p>
+
+        <label for="invoiceInput">送貨單內容文字</label>
+        <textarea id="invoiceInput">高麗菜 30元/斤
+青江菜 42元/斤
+鴻禧菇 38元/包
+玉米筍 35元/盒</textarea>
+
+        <div class="btn-row">
+          <button class="btn" id="btnGenInvoice" onclick="generateInvoice()">解析送貨單並比對菜價</button>
+        </div>
+
+        <div class="error-msg" id="errInvoice"></div>
+
+        <div class="hidden" id="outInvoice" style="margin-top:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>品項</th>
+                <th>本次單價</th>
+                <th>上次參考價</th>
+                <th>變化提醒</th>
+              </tr>
+            </thead>
+            <tbody id="invoiceTableBody"></tbody>
+          </table>
+          <div class="result-box" style="margin-top:14px;">
+            <div class="result-title" style="margin-bottom:6px;">備料與菜單建議</div>
+            <pre class="result-text" id="invoiceAdvice"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORE_FOOTER = `
+━━━━━━━━━━━━━━
+川魚堂 藥膳火鍋｜深夜食堂
+・地址：新北市中和區自立路 58 巷 2 號
+・捷運：秀朗橋站 2 號出口步行約 4 分鐘
+・營業時間：17:00–01:00（週三公休）
+・限量提醒：養生藥膳／大漢蒙古／天香麻辣（無牛油），每日各限量 20 鍋
+
+#川魚堂 #中和美食 #中和火鍋 #秀朗橋站 #永和宵夜 #深夜食堂 #藥膳火鍋 #個人火鍋 #寵物友善餐廳`;
+
+    const REVIEW_PRESETS = [
+      "天香麻辣竟然完全沒加牛油！喝起來超順口不燥熱，深夜想喝辣湯的人大推。",
+      "下班快 11 點還能吃到自熬藥膳個人鍋太幸福了，湯頭很溫潤，店貓酒酒超級療癒。",
+      "大漢蒙古鍋奶香超濃郁，搭配羊肉片很搭，一個人也能舒服開鍋，下次想試鴛鴦。",
+      "鴨血跟臭豆腐都很入味，老油條吸滿麻辣湯真的過癮，離秀朗橋站很近走路幾分鐘就到。"
+    ];
+
+    const DEFAULT_REF_PRICES = { "高麗菜": 28, "青江菜": 32, "鴻禧菇": 35, "玉米筍": 34 };
+
+    function getRefPrices() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("riverfish_ref_prices") || "null");
+        return saved && typeof saved === "object" ? saved : { ...DEFAULT_REF_PRICES };
+      } catch {
+        return { ...DEFAULT_REF_PRICES };
+      }
+    }
+
+    function setRefPrices(map) {
+      localStorage.setItem("riverfish_ref_prices", JSON.stringify(map));
+    }
+
+    function toggleApiBody() {
+      document.getElementById("apiBody").classList.toggle("hidden");
+    }
+
+    function toggleKeyVisibility() {
+      const inp = document.getElementById("apiKeyInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function saveApiConfig() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      const model = document.getElementById("modelSelect").value;
+      localStorage.setItem("riverfish_groq_key", key);
+      localStorage.setItem("riverfish_groq_model", model);
+      updateApiStatus();
+
+      const fb = document.getElementById("apiSaveFeedback");
+      fb.style.display = "block";
+      if (key) {
+        fb.style.color = "var(--ok)";
+        fb.textContent = `✓ 輸入成功！已儲存 Groq API Key（目前模型：${model}）`;
+      } else {
+        fb.style.color = "var(--accent)";
+        fb.textContent = "已清除 API Key，目前為示範模式。";
+      }
+
+      clearTimeout(window._apiFbTimer);
+      window._apiFbTimer = setTimeout(() => {
+        fb.style.display = "none";
+      }, 3000);
+    }
+
+    function updateApiStatus() {
+      const key = localStorage.getItem("riverfish_groq_key") || "";
+      const model = localStorage.getItem("riverfish_groq_model") || "openai/gpt-oss-120b";
+      const dot = document.getElementById("apiDot");
+      const text = document.getElementById("apiStatusText");
+      if (key) {
+        dot.classList.add("live");
+        text.textContent = `已連線 Groq API（模型：${model}）`;
+      } else {
+        dot.classList.remove("live");
+        text.textContent = "目前為示範模式（未填 Groq API Key）";
+      }
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`panel-${id}`).classList.add("active");
+    }
+
+    function applyReviewPreset() {
+      const idx = document.getElementById("reviewPreset").value;
+      if (idx !== "") {
+        document.getElementById("socialReviewInput").value = REVIEW_PRESETS[Number(idx)];
+      }
+    }
+
+    function clearSocial() {
+      document.getElementById("reviewPreset").value = "";
+      document.getElementById("socialReviewInput").value = "";
+      document.getElementById("outSocial").classList.add("hidden");
+      showError("errSocial", "");
+    }
+
+    function stripThinkTags(str) {
+      return String(str || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    }
+
+    function parseJsonLoose(raw) {
+      const cleaned = stripThinkTags(raw).replace(/```json|```/gi, "").trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      return JSON.parse(match ? match[0] : cleaned);
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+      } else {
+        el.style.display = "block";
+        el.textContent = msg;
+      }
+    }
+
+    function copyText(elId, btn) {
+      const txt = document.getElementById(elId).textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "已複製";
+        setTimeout(() => (btn.textContent = old), 1400);
+      });
+    }
+
+    async function callGroq(messages) {
+      const key = localStorage.getItem("riverfish_groq_key") || "";
+      const model = localStorage.getItem("riverfish_groq_model") || "openai/gpt-oss-120b";
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${key}`
+        },
+        body: JSON.stringify({ model, messages, temperature: 0.7 })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      }
+      return stripThinkTags(data?.choices?.[0]?.message?.content || "");
+    }
+
+    async function generateSocial() {
+      const review = document.getElementById("socialReviewInput").value.trim();
+      if (!review) return showError("errSocial", "請先選擇或貼上一則 Google 好評。");
+      showError("errSocial", "");
+
+      const btn = document.getElementById("btnGenSocial");
+      btn.disabled = true;
+      btn.textContent = "生成中...";
+
+      const key = localStorage.getItem("riverfish_groq_key") || "";
+      try {
+        let caption = "", carousel = "", prompt = "";
+        if (!key) {
+          caption = `「${review}」\n\n深夜最怕想喝熱湯卻怕太油太負擔。\n在川魚堂，我們堅持老師傅傳下來的自熬湯底——想暖胃有藥膳、想濃郁有蒙古奶香，想吃辣也有「完全不加牛油」的天香麻辣，喝起來順口不燥熱。\n\n今晚下班別急著回家，來秀朗橋站旁邊坐一下吧。`;
+          carousel = `P1｜封面：\n「${review.slice(0, 22)}...」\n— 來自川魚堂 Google 4.7 星真實好評\n\nP2｜重點亮點：\n自熬湯底、個人鍋／鴛鴦鍋皆可，不加牛油的溫潤麻辣。\n\nP3｜深夜療癒：\n營業至凌晨 01:00，晚下班也能好好吃頓熱飯。\n\nP4｜店內資訊：\n中和區自立路 58 巷 2 號（秀朗橋站 2 號出口步行 4 分鐘）。`;
+          prompt = `[English Prompt - 可直接貼到 ChatGPT / Ideogram / Midjourney]\nWarm moody editorial food photography of a steaming Taiwanese medicinal herbal hotpot in a dark ceramic pot, cozy late-night diner atmosphere, warm amber pendant lighting, dark wood counter, fresh cabbage, mushrooms, sliced pork and tofu simmering softly, subtle steam rising, shallow depth of field, rich charcoal brown background, appetizing and realistic, 4:5 Instagram portrait composition, no text.\n\n[中文風格說明]\n深夜食堂琥珀暖光、深木吧台、冒著熱氣的個人陶瓷火鍋，背景帶一點溫暖炭棕色，無文字，比例 4:5 適合 IG 貼文。`;
+        } else {
+          const sys = `你是「川魚堂 藥膳火鍋」（新北中和秀朗橋站旁、17:00–01:00 週三公休、三種湯底每日限量20鍋、天香麻辣不加牛油、有店貓酒酒）的社群編輯。
+請根據使用者提供的 Google 好評，以純 JSON 輸出（不要加 markdown 圍欄），欄位如下：
+{
+  "ig_caption": "繁體中文 IG 貼文正文（不要自己重複附地址營業時間與 hashtag，程式會自動加上）",
+  "carousel": "4 到 5 頁 IG 輪播圖文字大綱（每頁換行標示 P1/P2...）",
+  "image_prompt": "一段可直接丟給 AI 生圖工具（如 ChatGPT/Ideogram/Midjourney）的英文 Prompt（4:5 比例、深夜食堂琥珀暖光質感、不含文字），並換行加上簡短中文說明"
+}`;
+          const raw = await callGroq([
+            { role: "system", content: sys },
+            { role: "user", content: `好評內容：${review}` }
+          ]);
+          const parsed = parseJsonLoose(raw);
+          caption = parsed.ig_caption || "";
+          carousel = parsed.carousel || "";
+          prompt = parsed.image_prompt || "";
+        }
+
+        document.getElementById("igCaptionOut").textContent = `${caption.trim()}\n${STORE_FOOTER}`;
+        document.getElementById("carouselOut").textContent = carousel.trim();
+        document.getElementById("promptOut").textContent = prompt.trim();
+        document.getElementById("outSocial").classList.remove("hidden");
+      } catch (e) {
+        showError("errSocial", `生成失敗：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "生成 IG 文案、輪播大綱與生圖 Prompt";
+      }
+    }
+
+    async function generateReply() {
+      const review = document.getElementById("replyInput").value.trim();
+      const tone = document.getElementById("replyTone").value;
+      if (!review) return showError("errReply", "請先貼上顧客評論。");
+      showError("errReply", "");
+
+      const btn = document.getElementById("btnGenReply");
+      btn.disabled = true;
+      btn.textContent = "生成中...";
+
+      const key = localStorage.getItem("riverfish_groq_key") || "";
+      try {
+        let out = "";
+        if (!key) {
+          out = `謝謝您特別撥空留下這麼暖心的評論！很高興這次的湯頭跟用餐體驗有合您的胃口，我們每天都是自己熬湯、營業到凌晨 1 點，希望能讓每位晚歸的客人都吃得舒服。期待下次再來中和找我們跟酒酒坐坐！`;
+        } else {
+          out = await callGroq([
+            { role: "system", content: `你是「川魚堂 藥膳火鍋」店長 Jason（店貓叫酒酒）。請用「${tone}」撰寫一則自然、不罐頭的繁體中文 Google 評論回覆，字數 60–120 字。` },
+            { role: "user", content: review }
+          ]);
+        }
+        document.getElementById("replyOut").textContent = out.trim();
+        document.getElementById("outReply").classList.remove("hidden");
+      } catch (e) {
+        showError("errReply", `生成失敗：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "生成回覆草稿";
+      }
+    }
+
+    async function generateInvoice() {
+      const rawText = document.getElementById("invoiceInput").value.trim();
+      if (!rawText) return showError("errInvoice", "請輸入送貨單文字。");
+      showError("errInvoice", "");
+
+      const btn = document.getElementById("btnGenInvoice");
+      btn.disabled = true;
+      btn.textContent = "解析中...";
+
+      const key = localStorage.getItem("riverfish_groq_key") || "";
+      try {
+        let rows = [];
+        let advice = "";
+        if (!key) {
+          rows = [
+            { name: "高麗菜", price: 30, unit: "元/斤" },
+            { name: "青江菜", price: 42, unit: "元/斤" },
+            { name: "鴻禧菇", price: 38, unit: "元/包" },
+            { name: "玉米筍", price: 35, unit: "元/盒" }
+          ];
+          advice = "青江菜較上次參考價上漲約 31%（超過 15% 警示線），建議本週菜盤可適度提高高麗菜比例或改推當季替代葉菜，並留意下一次叫貨報價。";
+        } else {
+          const raw = await callGroq([
+            { role: "system", content: "請將送貨單文字解析為純 JSON（不要 markdown 圍欄），格式：{\"items\":[{\"name\":\"品名\",\"price\":數字,\"unit\":\"單位\"}],\"advice\":\"簡短中文備料或成本建議\"}" },
+            { role: "user", content: rawText }
+          ]);
+          const parsed = parseJsonLoose(raw);
+          rows = Array.isArray(parsed.items) ? parsed.items : [];
+          advice = parsed.advice || "";
+        }
+
+        const refPrices = getRefPrices();
+        const nextRefPrices = { ...refPrices };
+        const tbody = document.getElementById("invoiceTableBody");
+        tbody.innerHTML = "";
+
+        rows.forEach(item => {
+          const price = Number(item.price);
+          const ref = refPrices[item.name];
+          let badge = `<span class="badge-ok">持平 / 新紀錄</span>`;
+          if (typeof ref === "number" && ref > 0 && !Number.isNaN(price)) {
+            const diffPct = Math.round(((price - ref) / ref) * 100);
+            if (diffPct >= 15) badge = `<span class="badge-warn">漲 ${diffPct}% 警示</span>`;
+            else if (diffPct > 0) badge = `<span class="badge-ok">微漲 ${diffPct}%</span>`;
+            else if (diffPct < 0) badge = `<span class="badge-ok">降 ${Math.abs(diffPct)}%</span>`;
+          }
+          if (item.name && !Number.isNaN(price)) {
+            nextRefPrices[item.name] = price;
+          }
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${item.name || "—"}</td><td>${Number.isNaN(price) ? item.price : price} ${item.unit || ""}</td><td>${typeof ref === "number" ? ref + " 元" : "—"}</td><td>${badge}</td>`;
+          tbody.appendChild(tr);
+        });
+
+        setRefPrices(nextRefPrices);
+        document.getElementById("invoiceAdvice").textContent = advice;
+        document.getElementById("outInvoice").classList.remove("hidden");
+      } catch (e) {
+        showError("errInvoice", `解析失敗：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "解析送貨單並比對菜價";
+      }
+    }
+
+    // 初始化
+    (function init() {
+      document.getElementById("apiKeyInput").value = localStorage.getItem("riverfish_groq_key") || "";
+      const savedModel = localStorage.getItem("riverfish_groq_model");
+      const sel = document.getElementById("modelSelect");
+      if (savedModel && [...sel.options].some(o => o.value === savedModel)) {
+        sel.value = savedModel;
+      } else {
+        sel.value = "openai/gpt-oss-120b";
+        localStorage.setItem("riverfish_groq_model", "openai/gpt-oss-120b");
+      }
+      updateApiStatus();
+    })();
+  </script>
+</body>
+</html>
